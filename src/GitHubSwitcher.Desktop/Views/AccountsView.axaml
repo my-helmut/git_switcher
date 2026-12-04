@@ -1,0 +1,171 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitHubSwitcher.Presentation.ViewModels"
+             x:Class="GitHubSwitcher.Desktop.Views.AccountsView"
+             x:DataType="vm:AccountsViewModel">
+  <StackPanel Spacing="16">
+    <!-- Header Bar -->
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+      <StackPanel Spacing="2">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <TextBlock Text="GitHub Accounts" FontSize="22" FontWeight="SemiBold" />
+          <Border IsVisible="{Binding GhVersionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                  CornerRadius="4"
+                  Padding="8,2"
+                  VerticalAlignment="Center"
+                  Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+            <TextBlock Text="{Binding GhVersionText}" FontSize="12" Opacity="0.85" />
+          </Border>
+        </StackPanel>
+        <TextBlock Text="{Binding StatusMessage}" FontSize="13" Opacity="0.75" />
+      </StackPanel>
+
+      <Button Grid.Column="1"
+              Content="Aktualisieren"
+              Command="{Binding RefreshCommand}"
+              IsEnabled="{Binding !IsBusy}"
+              VerticalAlignment="Center" />
+
+      <Button Grid.Column="2"
+              Content="+ Account anmelden (OAuth)"
+              Command="{Binding AddAccountCommand}"
+              IsEnabled="{Binding IsGhAvailable}"
+              VerticalAlignment="Center" />
+    </Grid>
+
+    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" />
+
+    <!-- CLI Warning Banner -->
+    <Border IsVisible="{Binding HasWarning}"
+            CornerRadius="6"
+            Padding="14"
+            BorderThickness="1"
+            BorderBrush="#D29922"
+            Background="#22D29922">
+      <TextBlock Text="{Binding WarningMessage}" TextWrapping="Wrap" />
+    </Border>
+
+    <!-- Empty State -->
+    <Border IsVisible="{Binding HasNoAccounts}"
+            CornerRadius="8"
+            Padding="24"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <StackPanel Spacing="10" HorizontalAlignment="Center">
+        <TextBlock Text="Noch keine GitHub-Konten in GitHub CLI (gh) angemeldet."
+                   FontWeight="SemiBold"
+                   HorizontalAlignment="Center" />
+        <TextBlock Text="Klicke auf '+ Account anmelden (OAuth)', um dein erstes GitHub-Konto über gh hinzuzufügen."
+                   Opacity="0.75"
+                   HorizontalAlignment="Center" />
+        <Button Content="Jetzt über OAuth anmelden"
+                Command="{Binding AddAccountCommand}"
+                HorizontalAlignment="Center" />
+      </StackPanel>
+    </Border>
+
+    <!-- Account Cards -->
+    <ItemsControl ItemsSource="{Binding Accounts}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:AccountItemViewModel">
+          <Border Margin="0,0,0,12"
+                  Padding="16"
+                  CornerRadius="8"
+                  BorderThickness="1"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="4">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding HeaderTitle}"
+                               FontSize="16"
+                               FontWeight="SemiBold" />
+                    <Border CornerRadius="4"
+                            Padding="8,2"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                      <TextBlock Text="{Binding StatusBadge}"
+                                 FontSize="11"
+                                 FontWeight="SemiBold" />
+                    </Border>
+                  </StackPanel>
+
+                  <StackPanel Orientation="Horizontal" Spacing="16">
+                    <TextBlock Text="{Binding Host, StringFormat='Host: {0}'}" FontSize="12" Opacity="0.75" />
+                    <TextBlock Text="{Binding GitProtocol, StringFormat='Protokoll: {0}'}" FontSize="12" Opacity="0.75" />
+                    <TextBlock Text="{Binding GitIdentitySummary, StringFormat='Git-Identität: {0}'}" FontSize="12" Opacity="0.75" />
+                  </StackPanel>
+
+                  <TextBlock Text="{Binding ScopesSummary, StringFormat='Token-Scopes (via gh): {0}'}"
+                             FontSize="11"
+                             Opacity="0.6"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center">
+                  <Button Content="Aktivieren"
+                          Command="{Binding SwitchCommand}"
+                          IsVisible="{Binding CanSwitch}" />
+                  <Button Content="Profil / Git"
+                          Command="{Binding ToggleProfileEditorCommand}" />
+                  <Button Content="GitHub öffnen"
+                          Command="{Binding OpenProfileCommand}" />
+                  <Button Content="Abmelden"
+                          Command="{Binding LogoutCommand}" />
+                </StackPanel>
+              </Grid>
+
+              <!-- Inline Git Identity, SSH & Browser Profile Editor -->
+              <Border IsVisible="{Binding IsEditingProfile}"
+                      Padding="12"
+                      CornerRadius="6"
+                      Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="Lokales Account-Profil (keine Tokens — nur Metadaten für git config user.name/email, SSH &amp; optionales Browser-Profil)"
+                             FontSize="12"
+                             FontWeight="Medium"
+                             TextWrapping="Wrap" />
+                  <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Anzeige-Label (z. B. Privat / Firma)" FontSize="11" Opacity="0.8" />
+                      <TextBox Text="{Binding DisplayLabel, Mode=TwoWay}" Watermark="z. B. Firma" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                      <TextBlock Text="SSH Host-Alias (optional)" FontSize="11" Opacity="0.8" />
+                      <TextBox Text="{Binding SshHostAlias, Mode=TwoWay}" Watermark="z. B. github-work" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Spacing="4">
+                      <TextBlock Text="Git user.name" FontSize="11" Opacity="0.8" />
+                      <TextBox Text="{Binding GitUserName, Mode=TwoWay}" Watermark="Vorname Nachname" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+                      <TextBlock Text="Git user.email" FontSize="11" Opacity="0.8" />
+                      <TextBox Text="{Binding GitUserEmail, Mode=TwoWay}" Watermark="name@example.com" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Spacing="4">
+                      <TextBlock Text="Browser-Binary (optional)" FontSize="11" Opacity="0.8" />
+                      <TextBox Text="{Binding BrowserExecutable, Mode=TwoWay}" Watermark="z. B. msedge / chrome / firefox" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+                      <TextBlock Text="Browser-Profil-Argumente (optional, {url})" FontSize="11" Opacity="0.8" />
+                      <TextBox Text="{Binding BrowserArgumentsTemplate, Mode=TwoWay}" Watermark="--profile-directory=&quot;Profile 2&quot; {url}" />
+                    </StackPanel>
+                  </Grid>
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Content="Profil speichern" Command="{Binding SaveProfileCommand}" />
+                    <Button Content="Schließen" Command="{Binding ToggleProfileEditorCommand}" />
+                    <TextBlock Text="{Binding ProfileFeedback}" VerticalAlignment="Center" FontSize="12" Opacity="0.8" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

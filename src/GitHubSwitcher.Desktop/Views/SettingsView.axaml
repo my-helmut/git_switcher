@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitHubSwitcher.Presentation.ViewModels"
+             x:Class="GitHubSwitcher.Desktop.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <StackPanel Spacing="18" MaxWidth="700" HorizontalAlignment="Left">
+    <TextBlock Text="Einstellungen" FontSize="22" FontWeight="SemiBold" />
+
+    <StackPanel Spacing="6">
+      <TextBlock Text="Design / Theme" FontWeight="Medium" />
+      <ComboBox ItemsSource="{Binding AvailableThemes}"
+                SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
+                Width="200" />
+    </StackPanel>
+
+    <CheckBox IsChecked="{Binding AutoSwitchOnRepositorySelect, Mode=TwoWay}"
+              Content="Account beim Auswählen eines Repositories automatisch umschalten" />
+
+    <CheckBox IsChecked="{Binding SyncGitIdentityOnSwitch, Mode=TwoWay}"
+              Content="Lokale Git-Identität (git config user.name / user.email) beim Wechsel automatisch synchronisieren" />
+
+    <CheckBox IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}"
+              Content="Beim Schließen des Fensters in den System-Tray minimieren" />
+
+    <StackPanel Spacing="6">
+      <TextBlock Text="Maximale Scan-Tiefe für Repositories" FontWeight="Medium" />
+      <NumericUpDown Value="{Binding RepositoryScanMaxDepth, Mode=TwoWay}"
+                     Minimum="1"
+                     Maximum="10"
+                     Width="140"
+                     HorizontalAlignment="Left" />
+    </StackPanel>
+
+    <StackPanel Spacing="4">
+      <TextBlock Text="Konfigurationsdatei (enthält niemals Tokens oder Zugangsdaten)" FontWeight="Medium" />
+      <TextBox Text="{Binding SettingsFilePath, Mode=OneWay}"
+               IsReadOnly="True" />
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <Button Content="Einstellungen speichern"
+              Command="{Binding SaveCommand}" />
+      <TextBlock Text="{Binding FeedbackMessage}"
+                 VerticalAlignment="Center"
+                 Opacity="0.8" />
+    </StackPanel>
+
+    <!-- System Tool Check / Onboarding Diagnostics -->
+    <Border Padding="14"
+            CornerRadius="8"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="System-Diagnose (Externe CLI-Tools)" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Content="Neu prüfen" Command="{Binding CheckToolsCommand}" />
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding ToolChecks}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ToolCheckItem">
+              <Border Margin="0,4"
+                      Padding="10"
+                      CornerRadius="6"
+                      Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                <Grid ColumnDefinitions="160,110,*" ColumnSpacing="10">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontWeight="Medium" />
+                  <TextBlock Grid.Column="2" Text="{Binding Detail}" TextWrapping="Wrap" Opacity="0.8" FontSize="12" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

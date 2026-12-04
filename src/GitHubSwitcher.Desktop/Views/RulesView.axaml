@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:GitHubSwitcher.Core.Models"
+             xmlns:vm="using:GitHubSwitcher.Presentation.ViewModels"
+             x:Class="GitHubSwitcher.Desktop.Views.RulesView"
+             x:DataType="vm:RulesViewModel"
+             x:Name="RulesRoot">
+  <StackPanel Spacing="16">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <StackPanel Spacing="2">
+        <TextBlock Text="Regelsystem" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding StatusMessage}" FontSize="13" Opacity="0.75" />
+      </StackPanel>
+      <Button Grid.Column="1"
+              Content="+ Neue Regel"
+              Command="{Binding NewRuleCommand}"
+              VerticalAlignment="Center" />
+    </Grid>
+
+    <!-- Rule Editor Card -->
+    <Border Padding="16"
+            CornerRadius="8"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+      <StackPanel Spacing="12">
+        <TextBlock Text="Regel bearbeiten / anlegen" FontWeight="SemiBold" />
+
+        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Regelname" FontSize="12" Opacity="0.8" />
+            <TextBox Text="{Binding EditorName, Mode=TwoWay}" Watermark="z. B. Firmenprojekte" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Spacing="4">
+            <TextBlock Text="Ziel-Account (GitHub Username)" FontSize="12" Opacity="0.8" />
+            <AutoCompleteBox Text="{Binding EditorAccountUsername, Mode=TwoWay}"
+                             ItemsSource="{Binding AvailableAccounts}"
+                             Watermark="GitHub-Benutzername" />
+          </StackPanel>
+
+          <StackPanel Grid.Row="1" Spacing="4">
+            <TextBlock Text="Pfadmuster (Glob: * für 1 Ebene, ** rekursiv, ~ für Home)" FontSize="12" Opacity="0.8" />
+            <TextBox Text="{Binding EditorPathPattern, Mode=TwoWay}" Watermark="~/src/work/**" />
+          </StackPanel>
+
+          <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="140,*" ColumnSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Priorität (höher = zuerst)" FontSize="12" Opacity="0.8" />
+              <NumericUpDown Value="{Binding EditorPriority, Mode=TwoWay}" Minimum="0" Maximum="1000" Increment="10" />
+            </StackPanel>
+            <CheckBox Grid.Column="1"
+                      IsChecked="{Binding EditorIsEnabled, Mode=TwoWay}"
+                      Content="Regel aktiv"
+                      VerticalAlignment="Bottom"
+                      Margin="0,0,0,6" />
+          </Grid>
+        </Grid>
+
+        <TextBlock Text="{Binding PreviewSummary}" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Content="Regel speichern" Command="{Binding SaveRuleCommand}" />
+          <Button Content="Zurücksetzen" Command="{Binding NewRuleCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Existing Rules -->
+    <TextBlock Text="Aktive Regeln (sortiert nach Priorität)" FontWeight="SemiBold" FontSize="14" />
+
+    <ListBox ItemsSource="{Binding Rules}"
+             SelectedItem="{Binding SelectedRule, Mode=TwoWay}"
+             Background="Transparent">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="models:AccountRule">
+          <Border Margin="0,4"
+                  Padding="12"
+                  CornerRadius="8"
+                  BorderThickness="1"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
+                  <Border CornerRadius="4" Padding="6,2" Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                    <TextBlock Text="{Binding Priority, StringFormat='Prio: {0}'}" FontSize="11" />
+                  </Border>
+                  <Border CornerRadius="4" Padding="6,2" Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                    <TextBlock Text="{Binding IsEnabled, StringFormat='Aktiv: {0}'}" FontSize="11" />
+                  </Border>
+                </StackPanel>
+                <TextBlock Text="{Binding PathPattern, StringFormat='Pfad: {0}'}" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+                <TextBlock Text="{Binding AccountUsername, StringFormat='→ Account: {0}'}" FontSize="12" Opacity="0.8" />
+              </StackPanel>
+
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Content="↑"
+                        ToolTip.Tip="Priorität erhöhen"
+                        Command="{Binding #RulesRoot.((vm:RulesViewModel)DataContext).MoveRuleUpCommand}"
+                        CommandParameter="{Binding .}" />
+                <Button Content="↓"
+                        ToolTip.Tip="Priorität senken"
+                        Command="{Binding #RulesRoot.((vm:RulesViewModel)DataContext).MoveRuleDownCommand}"
+                        CommandParameter="{Binding .}" />
+                <Button Content="Löschen"
+                        Command="{Binding #RulesRoot.((vm:RulesViewModel)DataContext).DeleteRuleCommand}"
+                        CommandParameter="{Binding .}" />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </StackPanel>
+</UserControl>

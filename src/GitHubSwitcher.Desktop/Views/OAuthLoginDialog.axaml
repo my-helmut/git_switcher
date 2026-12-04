@@ -1,0 +1,91 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GitHubSwitcher.Presentation.ViewModels"
+        x:Class="GitHubSwitcher.Desktop.Views.OAuthLoginDialog"
+        x:DataType="vm:OAuthLoginDialogViewModel"
+        Title="GitHub-Account via OAuth anmelden"
+        Width="540"
+        MinHeight="380"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="22" Spacing="16">
+    <StackPanel Spacing="4">
+      <TextBlock Text="Neuen GitHub-Account über GitHub CLI (gh) anmelden"
+                 FontSize="16"
+                 FontWeight="SemiBold" />
+      <TextBlock Text="Die Anmeldung erfolgt direkt über GitHub OAuth (gh auth login --web). Es werden keine Tokens in dieser App gespeichert."
+                 FontSize="12"
+                 Opacity="0.75"
+                 TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,140" ColumnSpacing="12">
+      <StackPanel Spacing="4">
+        <TextBlock Text="GitHub Host" FontSize="12" FontWeight="Medium" />
+        <TextBox Text="{Binding Host, Mode=TwoWay}"
+                 IsEnabled="{Binding !IsRunning}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="4">
+        <TextBlock Text="Git-Protokoll" FontSize="12" FontWeight="Medium" />
+        <ComboBox ItemsSource="{Binding AvailableProtocols}"
+                  SelectedItem="{Binding SelectedProtocol, Mode=TwoWay}"
+                  IsEnabled="{Binding !IsRunning}"
+                  HorizontalAlignment="Stretch" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Prominent One-Time Device Code Card -->
+    <Border IsVisible="{Binding HasCode}"
+            CornerRadius="8"
+            Padding="16"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource SystemAccentColor}"
+            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+      <StackPanel Spacing="10" HorizontalAlignment="Center">
+        <TextBlock Text="Einmalcode für GitHub Device Login:"
+                   FontSize="12"
+                   HorizontalAlignment="Center"
+                   Opacity="0.8" />
+        <SelectableTextBlock Text="{Binding OneTimeCode}"
+                             FontSize="28"
+                             FontWeight="Bold"
+                             LetterSpacing="2"
+                             HorizontalAlignment="Center" />
+        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+          <Button Content="Code kopieren &amp; Browser öffnen"
+                  Command="{Binding CopyCodeAndOpenBrowserCommand}" />
+          <Button Content="Nur Code kopieren"
+                  Command="{Binding CopyCodeCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <TextBlock Text="{Binding StatusMessage}"
+               TextWrapping="Wrap"
+               FontWeight="Medium" />
+
+    <TextBox Text="{Binding LogOutput, Mode=OneWay}"
+             IsReadOnly="True"
+             AcceptsReturn="True"
+             TextWrapping="Wrap"
+             Height="100"
+             FontFamily="Consolas,Menlo,monospace"
+             FontSize="11"
+             Watermark="Ausgabe von 'gh auth login --web'..." />
+
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+      <ProgressBar IsIndeterminate="True"
+                   IsVisible="{Binding IsRunning}"
+                   VerticalAlignment="Center"
+                   Height="4" />
+      <Button Grid.Column="1"
+              Content="OAuth-Login starten"
+              Command="{Binding StartLoginCommand}"
+              IsEnabled="{Binding !IsRunning}" />
+      <Button Grid.Column="2"
+              Content="Schließen / Abbrechen"
+              Command="{Binding CancelOrCloseCommand}" />
+    </Grid>
+  </StackPanel>
+</Window>

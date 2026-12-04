@@ -1,0 +1,154 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitHubSwitcher.Presentation.ViewModels"
+             x:Class="GitHubSwitcher.Desktop.Views.RepositoriesView"
+             x:DataType="vm:RepositoriesViewModel"
+             x:Name="RepositoriesRoot">
+  <StackPanel Spacing="16">
+    <!-- Header -->
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <StackPanel Spacing="2">
+        <TextBlock Text="Lokale Repositories" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding StatusMessage}" FontSize="13" Opacity="0.75" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Grid.Column="1"
+              Content="Jetzt scannen"
+              Command="{Binding ScanCommand}"
+              IsEnabled="{Binding !IsBusy}"
+              VerticalAlignment="Center" />
+    </Grid>
+
+    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" />
+
+    <!-- Scan Roots Configuration -->
+    <Border Padding="14"
+            CornerRadius="8"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+      <StackPanel Spacing="10">
+        <TextBlock Text="Scan-Wurzelverzeichnisse" FontWeight="SemiBold" FontSize="13" />
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <TextBox Text="{Binding NewScanRootPath, Mode=TwoWay}"
+                   Watermark="Pfad eingeben (z. B. C:\Projects oder ~/src)..." />
+          <Button Grid.Column="1"
+                  Content="Hinzufügen"
+                  Command="{Binding AddScanRootCommand}" />
+          <Button Grid.Column="2"
+                  Content="Ordner wählen..."
+                  Command="{Binding BrowseAndAddScanRootCommand}" />
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding ScanRoots}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <Border Margin="0,0,8,6"
+                      Padding="10,4"
+                      CornerRadius="12"
+                      BorderThickness="1"
+                      BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                      Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="{Binding .}" VerticalAlignment="Center" FontSize="12" />
+                  <Button Content="×"
+                          Padding="6,0"
+                          FontSize="12"
+                          Command="{Binding #RepositoriesRoot.((vm:RepositoriesViewModel)DataContext).RemoveScanRootCommand}"
+                          CommandParameter="{Binding .}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <!-- Search & Filter Bar -->
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <TextBox Text="{Binding SearchText, Mode=TwoWay}"
+               Watermark="Repositories nach Name, Pfad, Branch oder Account filtern..." />
+      <CheckBox Grid.Column="1"
+                IsChecked="{Binding ShowOnlyMismatches, Mode=TwoWay}"
+                Content="Nur Abweichungen anzeigen"
+                VerticalAlignment="Center" />
+    </Grid>
+
+    <!-- Empty State -->
+    <Border IsVisible="{Binding HasNoRepositories}"
+            CornerRadius="8"
+            Padding="24"
+            BorderThickness="1"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <TextBlock Text="Keine passenden Repositories gefunden. Füge oben einen Projektordner hinzu und klicke auf 'Jetzt scannen'."
+                 Opacity="0.75"
+                 HorizontalAlignment="Center"
+                 TextWrapping="Wrap" />
+    </Border>
+
+    <!-- Repository List -->
+    <ListBox ItemsSource="{Binding FilteredRepositories}"
+             SelectedItem="{Binding SelectedRepository, Mode=TwoWay}"
+             Background="Transparent">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:RepositoryItemViewModel">
+          <Border Margin="0,4"
+                  Padding="14"
+                  CornerRadius="8"
+                  BorderThickness="1"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                  Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="3">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
+                    <Border CornerRadius="4"
+                            Padding="8,2"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                      <TextBlock Text="{Binding BranchDisplay, StringFormat='Branch: {0}'}" FontSize="11" />
+                    </Border>
+                    <Border CornerRadius="4"
+                            Padding="8,2"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                      <TextBlock Text="{Binding StatusBadge}" FontSize="11" FontWeight="SemiBold" />
+                    </Border>
+                  </StackPanel>
+                  <TextBlock Text="{Binding Path}" FontSize="11" Opacity="0.65" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding RemoteUrlDisplay, StringFormat='Remote: {0}'}" FontSize="12" Opacity="0.8" TextTrimming="CharacterEllipsis" />
+                  <StackPanel Orientation="Horizontal" Spacing="16">
+                    <TextBlock Text="{Binding GitIdentityDisplay, StringFormat='Git-Identität: {0}'}" FontSize="12" Opacity="0.8" />
+                    <TextBlock Text="{Binding AssignmentSummary, StringFormat='Zuordnung: {0}'}" FontSize="12" FontWeight="Medium" />
+                  </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Right">
+                  <ComboBox ItemsSource="{Binding AccountOptions}"
+                            SelectedItem="{Binding SelectedAccountOption, Mode=TwoWay}"
+                            MinWidth="190" />
+                  <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                    <Button Content="Account wechseln"
+                            Command="{Binding SwitchAccountCommand}"
+                            IsVisible="{Binding IsAccountMismatch}" />
+                    <Button Content="Git-Identität setzen"
+                            Command="{Binding SyncGitIdentityCommand}"
+                            IsVisible="{Binding HasAssignedAccount}" />
+                    <Button Content="Browser"
+                            Command="{Binding OpenInBrowserCommand}"
+                            IsEnabled="{Binding CanOpenInBrowser}" />
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </StackPanel>
+</UserControl>
