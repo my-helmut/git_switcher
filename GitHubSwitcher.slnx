@@ -4,10 +4,12 @@
     <Project Path="src/GitHubSwitcher.Infrastructure/GitHubSwitcher.Infrastructure.csproj" />
     <Project Path="src/GitHubSwitcher.Presentation/GitHubSwitcher.Presentation.csproj" />
     <Project Path="src/GitHubSwitcher.Desktop/GitHubSwitcher.Desktop.csproj" />
+    <Project Path="src/GitHubSwitcher.Cli/GitHubSwitcher.Cli.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/GitHubSwitcher.Core.Tests/GitHubSwitcher.Core.Tests.csproj" />
     <Project Path="tests/GitHubSwitcher.Infrastructure.Tests/GitHubSwitcher.Infrastructure.Tests.csproj" />
     <Project Path="tests/GitHubSwitcher.Presentation.Tests/GitHubSwitcher.Presentation.Tests.csproj" />
+    <Project Path="tests/GitHubSwitcher.Cli.Tests/GitHubSwitcher.Cli.Tests.csproj" />
   </Folder>
 </Solution>

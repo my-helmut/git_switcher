@@ -20,14 +20,44 @@ public sealed class CoreModelsTests
     {
         var settings = new AppSettings();
 
-        Assert.Equal(1, settings.SchemaVersion);
+        Assert.Equal(2, settings.SchemaVersion);
         Assert.Equal("System", settings.Theme);
         Assert.True(settings.MinimizeToTrayOnClose);
         Assert.False(settings.AutoSwitchOnRepositorySelect);
-        Assert.False(settings.SyncGitIdentityOnSwitch);
+        Assert.True(settings.SyncGitIdentityOnSwitch);
         Assert.Equal(4, settings.RepositoryScanMaxDepth);
         Assert.Empty(settings.AccountProfiles);
         Assert.Empty(settings.RepositoryAssignments);
         Assert.Empty(settings.AccountRules);
+    }
+
+    [Fact]
+    public void AppSettingsMigrations_Schema1_EnablesIdentitySyncOnce()
+    {
+        var legacy = new AppSettings
+        {
+            SchemaVersion = 1,
+            SyncGitIdentityOnSwitch = false
+        };
+
+        var migrated = AppSettingsMigrations.Apply(legacy);
+
+        Assert.Equal(2, migrated.SchemaVersion);
+        Assert.True(migrated.SyncGitIdentityOnSwitch);
+    }
+
+    [Fact]
+    public void AppSettingsMigrations_Schema2_PreservesExplicitOptOut()
+    {
+        var current = new AppSettings
+        {
+            SchemaVersion = 2,
+            SyncGitIdentityOnSwitch = false
+        };
+
+        var migrated = AppSettingsMigrations.Apply(current);
+
+        Assert.Equal(2, migrated.SchemaVersion);
+        Assert.False(migrated.SyncGitIdentityOnSwitch);
     }
 }

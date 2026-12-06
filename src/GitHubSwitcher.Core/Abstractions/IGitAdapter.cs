@@ -8,6 +8,8 @@ public sealed record ToolAvailability(
     string? Version,
     string? ErrorMessage = null);
 
+public sealed record GitIdentity(string? UserName, string? UserEmail);
+
 public interface IGitAdapter
 {
     Task<ToolAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default);
@@ -17,4 +19,9 @@ public interface IGitAdapter
         string? userName,
         string? userEmail,
         CancellationToken cancellationToken = default);
+    Task<GitHubOperationResult> SetGlobalIdentityAsync(
+        string? userName,
+        string? userEmail,
+        CancellationToken cancellationToken = default);
+    Task<GitIdentity> GetGlobalIdentityAsync(CancellationToken cancellationToken = default);
 }

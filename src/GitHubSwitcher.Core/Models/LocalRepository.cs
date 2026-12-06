@@ -23,4 +23,5 @@ public sealed record ResolvedRepositoryAssignment(
     AssignmentSource Source,
     string? MatchedRuleName,
     bool IsAccountMismatch,
-    bool IsGitIdentityMismatch);
+    bool IsGitIdentityMismatch,
+    string AssignedHost = "github.com");

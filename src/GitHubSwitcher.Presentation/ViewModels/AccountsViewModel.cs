@@ -119,20 +119,20 @@ public sealed partial class AccountsViewModel : ViewModelBase
 
     private async Task SwitchToAccountAsync(AccountItemViewModel item)
     {
-        if (IsBusy || item.IsActive)
+        if (IsBusy)
         {
             return;
         }
 
         IsBusy = true;
-        StatusMessage = $"Wechsle auf '{item.Username}'...";
+        StatusMessage = item.IsActive
+            ? $"Aktualisiere Git-Identität für '{item.Username}'..."
+            : $"Wechsle auf '{item.Username}'...";
 
         try
         {
             var result = await _accountService.SwitchAccountAsync(item.Username, item.Host);
-            StatusMessage = result.IsSuccess
-                ? result.Message ?? $"Aktiver Account: {item.Username}"
-                : $"{result.Message} {result.ErrorDetail}".Trim();
+            StatusMessage = OperationResultFormatter.Format(result, $"Aktiver Account: {item.Username}");
         }
         finally
         {

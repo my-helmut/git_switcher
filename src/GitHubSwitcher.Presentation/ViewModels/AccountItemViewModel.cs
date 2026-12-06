@@ -16,7 +16,8 @@ public sealed partial class AccountItemViewModel : ViewModelBase
     public string Username => Account.Username;
     public string Host => Account.Host;
     public bool IsActive => Account.IsActive;
-    public bool CanSwitch => !Account.IsActive;
+    public bool CanSwitch => true;
+    public string SwitchButtonText => Account.IsActive ? "Identität aktualisieren" : "Aktivieren";
     public string GitProtocol => Account.GitProtocol;
     public bool IsTokenValid => Account.IsTokenValid;
     public string StatusBadge => Account.IsActive

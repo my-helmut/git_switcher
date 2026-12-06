@@ -41,7 +41,7 @@ public sealed class JsonSettingsStore : ISettingsStore
             var loaded = await JsonSerializer.DeserializeAsync<AppSettings>(stream, SerializerOptions, cancellationToken)
                 .ConfigureAwait(false);
 
-            return loaded ?? new AppSettings();
+            return AppSettingsMigrations.Apply(loaded ?? new AppSettings());
         }
         catch (JsonException ex)
         {

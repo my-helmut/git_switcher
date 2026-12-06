@@ -83,6 +83,44 @@ public sealed partial class GitAdapter : IGitAdapter
             return GitHubOperationResult.Fail("Repository-Verzeichnis existiert nicht.");
         }
 
+        return await SetIdentityAsync(
+            scope: "--local",
+            scopeLabel: "Lokale",
+            workingDirectory: repositoryPath,
+            userName,
+            userEmail,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<GitHubOperationResult> SetGlobalIdentityAsync(
+        string? userName,
+        string? userEmail,
+        CancellationToken cancellationToken = default)
+    {
+        return await SetIdentityAsync(
+            scope: "--global",
+            scopeLabel: "Globale",
+            workingDirectory: null,
+            userName,
+            userEmail,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<GitIdentity> GetGlobalIdentityAsync(CancellationToken cancellationToken = default)
+    {
+        var userName = await GetGlobalConfigValueAsync("user.name", cancellationToken).ConfigureAwait(false);
+        var userEmail = await GetGlobalConfigValueAsync("user.email", cancellationToken).ConfigureAwait(false);
+        return new GitIdentity(userName, userEmail);
+    }
+
+    private async Task<GitHubOperationResult> SetIdentityAsync(
+        string scope,
+        string scopeLabel,
+        string? workingDirectory,
+        string? userName,
+        string? userEmail,
+        CancellationToken cancellationToken)
+    {
         var updatedFields = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(userName))
@@ -90,14 +128,18 @@ public sealed partial class GitAdapter : IGitAdapter
             var res = await _processRunner.RunAsync(
                 new ProcessRunRequest(
                     GitExecutable,
-                    ["config", "--local", "user.name", userName.Trim()],
-                    WorkingDirectory: repositoryPath,
+                    ["config", scope, "user.name", userName.Trim()],
+                    WorkingDirectory: workingDirectory,
                     Timeout: TimeSpan.FromSeconds(10)),
                 cancellationToken).ConfigureAwait(false);
 
             if (!res.IsSuccess)
             {
-                _logger.LogWarning("Failed to set git user.name in '{Path}': {Error}", repositoryPath, res.StandardError);
+                _logger.LogWarning(
+                    "Failed to set git user.name ({Scope}) in '{Path}': {Error}",
+                    scope,
+                    workingDirectory ?? "<global>",
+                    res.StandardError);
                 return GitHubOperationResult.Fail("git config user.name fehlgeschlagen.", res.StandardError.Trim());
             }
 
@@ -109,14 +151,18 @@ public sealed partial class GitAdapter : IGitAdapter
             var res = await _processRunner.RunAsync(
                 new ProcessRunRequest(
                     GitExecutable,
-                    ["config", "--local", "user.email", userEmail.Trim()],
-                    WorkingDirectory: repositoryPath,
+                    ["config", scope, "user.email", userEmail.Trim()],
+                    WorkingDirectory: workingDirectory,
                     Timeout: TimeSpan.FromSeconds(10)),
                 cancellationToken).ConfigureAwait(false);
 
             if (!res.IsSuccess)
             {
-                _logger.LogWarning("Failed to set git user.email in '{Path}': {Error}", repositoryPath, res.StandardError);
+                _logger.LogWarning(
+                    "Failed to set git user.email ({Scope}) in '{Path}': {Error}",
+                    scope,
+                    workingDirectory ?? "<global>",
+                    res.StandardError);
                 return GitHubOperationResult.Fail("git config user.email fehlgeschlagen.", res.StandardError.Trim());
             }
 
@@ -128,7 +174,22 @@ public sealed partial class GitAdapter : IGitAdapter
             return GitHubOperationResult.Fail("Weder user.name noch user.email waren angegeben.");
         }
 
-        return GitHubOperationResult.Ok($"Lokale Git-Identität aktualisiert ({string.Join(", ", updatedFields)}).");
+        return GitHubOperationResult.Ok(
+            $"{scopeLabel} Git-Identität aktualisiert ({string.Join(", ", updatedFields)}).");
+    }
+
+    private async Task<string?> GetGlobalConfigValueAsync(string configKey, CancellationToken cancellationToken)
+    {
+        var result = await _processRunner.RunAsync(
+            new ProcessRunRequest(
+                GitExecutable,
+                ["config", "--global", configKey],
+                Timeout: TimeSpan.FromSeconds(5)),
+            cancellationToken).ConfigureAwait(false);
+
+        return result.IsSuccess && !string.IsNullOrWhiteSpace(result.StandardOutput)
+            ? result.StandardOutput.Trim()
+            : null;
     }
 
     public static (bool IsGitHubRemote, string? RemoteHostAlias) AnalyzeRemoteUrl(string? remoteUrl)

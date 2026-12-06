@@ -144,9 +144,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase
     public async Task SwitchAccountFromTrayAsync(string username, string host)
     {
         var result = await _accountService.SwitchAccountAsync(username, host);
-        StatusMessage = result.IsSuccess
-            ? result.Message ?? $"Auf '{username}' gewechselt."
-            : $"{result.Message} {result.ErrorDetail}".Trim();
+        StatusMessage = OperationResultFormatter.Format(result, $"Auf '{username}' gewechselt.");
         await AccountsViewModel.RefreshAsync();
     }
 

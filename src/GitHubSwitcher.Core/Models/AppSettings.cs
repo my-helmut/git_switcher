@@ -2,10 +2,12 @@ namespace GitHubSwitcher.Core.Models;
 
 public sealed record AppSettings
 {
-    public int SchemaVersion { get; init; } = 1;
+    public const int CurrentSchemaVersion = 2;
+
+    public int SchemaVersion { get; init; } = CurrentSchemaVersion;
     public string Theme { get; init; } = "System";
     public bool AutoSwitchOnRepositorySelect { get; init; }
-    public bool SyncGitIdentityOnSwitch { get; init; }
+    public bool SyncGitIdentityOnSwitch { get; init; } = true;
     public bool MinimizeToTrayOnClose { get; init; } = true;
     public int RepositoryScanMaxDepth { get; init; } = 4;
     public List<string> RepositoryScanRoots { get; init; } = [];

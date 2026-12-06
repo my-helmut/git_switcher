@@ -13,6 +13,7 @@ public sealed class AccountManagementService
 {
     private readonly IGitHubCliAdapter _ghAdapter;
     private readonly ISettingsStore _settingsStore;
+    private readonly IGitAdapter _gitAdapter;
     private readonly ILogger<AccountManagementService> _logger;
     private readonly SemaphoreSlim _operationGate = new(1, 1);
 
@@ -27,10 +28,12 @@ public sealed class AccountManagementService
     public AccountManagementService(
         IGitHubCliAdapter ghAdapter,
         ISettingsStore settingsStore,
+        IGitAdapter gitAdapter,
         ILogger<AccountManagementService> logger)
     {
         _ghAdapter = ghAdapter;
         _settingsStore = settingsStore;
+        _gitAdapter = gitAdapter;
         _logger = logger;
     }
 
@@ -57,6 +60,7 @@ public sealed class AccountManagementService
     public async Task<GitHubOperationResult> SwitchAccountAsync(
         string username,
         string host = "github.com",
+        bool? syncGitIdentity = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(username))
@@ -67,14 +71,56 @@ public sealed class AccountManagementService
         await _operationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            _logger.LogInformation("Switching active GitHub account to '{Username}' on '{Host}'.", username, host);
-            var result = await _ghAdapter.SwitchAccountAsync(username, host, cancellationToken).ConfigureAwait(false);
-            if (result.IsSuccess)
+            _logger.LogInformation(
+                "Switching active GitHub account to '{Username}' on '{Host}'.",
+                username,
+                host);
+
+            var switchResult = await _ghAdapter.SwitchAccountAsync(username, host, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (!switchResult.IsSuccess)
             {
-                await RefreshAccountsOnlyAsync(cancellationToken).ConfigureAwait(false);
+                return switchResult;
             }
 
-            return result;
+            await RefreshAccountsOnlyAsync(cancellationToken).ConfigureAwait(false);
+
+            var settings = await _settingsStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+            var shouldSyncIdentity = syncGitIdentity ?? settings.SyncGitIdentityOnSwitch;
+            if (!shouldSyncIdentity)
+            {
+                return switchResult;
+            }
+
+            var profile = settings.AccountProfiles.FirstOrDefault(p =>
+                string.Equals(p.Username, username, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(p.Host, host, StringComparison.OrdinalIgnoreCase));
+
+            var gitUserName = Normalize(profile?.GitUserName);
+            var gitUserEmail = Normalize(profile?.GitUserEmail);
+
+            if (gitUserName is null && gitUserEmail is null)
+            {
+                return switchResult.WithWarning(
+                    $"Für '{username}' ist kein Git-Profil (user.name / user.email) in settings.json hinterlegt; "
+                        + "die globale Git-Identität bleibt unverändert.");
+            }
+
+            var identityResult = await _gitAdapter
+                .SetGlobalIdentityAsync(gitUserName, gitUserEmail, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (!identityResult.IsSuccess)
+            {
+                return GitHubOperationResult.Fail(
+                    $"{switchResult.Message} Die globale Git-Identität konnte nicht gesetzt werden.".Trim(),
+                    identityResult.ErrorDetail ?? identityResult.Message);
+            }
+
+            return GitHubOperationResult
+                .Ok($"{switchResult.Message} {identityResult.Message}".Trim())
+                .WithIdentityUpdated();
         }
         finally
         {
@@ -179,6 +225,9 @@ public sealed class AccountManagementService
         _cachedAccounts = accounts;
         AccountsChanged?.Invoke(this, _cachedAccounts);
     }
+
+    private static string? Normalize(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static Dictionary<string, AccountProfileSettings> BuildProfileLookup(
         IEnumerable<AccountProfileSettings> profiles)

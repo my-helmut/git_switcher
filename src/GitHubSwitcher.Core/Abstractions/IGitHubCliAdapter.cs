@@ -13,8 +13,17 @@ public sealed record GitHubOperationResult(
     string? Message = null,
     string? ErrorDetail = null)
 {
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+    public bool IdentityUpdated { get; init; }
+
     public static GitHubOperationResult Ok(string? message = null) => new(true, message);
     public static GitHubOperationResult Fail(string message, string? errorDetail = null) => new(false, message, errorDetail);
+
+    public GitHubOperationResult WithWarning(string warning) =>
+        this with { Warnings = [.. Warnings, warning] };
+
+    public GitHubOperationResult WithIdentityUpdated(bool updated = true) =>
+        this with { IdentityUpdated = updated };
 }
 
 public enum GitHubOAuthStage

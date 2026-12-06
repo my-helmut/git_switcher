@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>GitHubSwitcher.Cli</RootNamespace>
+    <AssemblyName>gitswitch</AssemblyName>
+    <Version>0.1.0</Version>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>gitswitch</ToolCommandName>
+    <PackageId>GitHubSwitcher.Cli</PackageId>
+    <Description>CLI zum Wechseln zwischen GitHub-Accounts auf Basis der GitHub CLI (gh).</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GitHubSwitcher.Core\GitHubSwitcher.Core.csproj" />
+    <ProjectReference Include="..\GitHubSwitcher.Infrastructure\GitHubSwitcher.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" />
+  </ItemGroup>
+</Project>

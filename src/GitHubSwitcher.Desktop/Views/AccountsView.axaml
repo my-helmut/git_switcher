@@ -107,9 +107,8 @@
                             Orientation="Horizontal"
                             Spacing="8"
                             VerticalAlignment="Center">
-                  <Button Content="Aktivieren"
-                          Command="{Binding SwitchCommand}"
-                          IsVisible="{Binding CanSwitch}" />
+                  <Button Content="{Binding SwitchButtonText}"
+                          Command="{Binding SwitchCommand}" />
                   <Button Content="Profil / Git"
                           Command="{Binding ToggleProfileEditorCommand}" />
                   <Button Content="GitHub öffnen"

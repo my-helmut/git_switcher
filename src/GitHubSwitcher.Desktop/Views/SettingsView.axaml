@@ -17,7 +17,7 @@
               Content="Account beim Auswählen eines Repositories automatisch umschalten" />
 
     <CheckBox IsChecked="{Binding SyncGitIdentityOnSwitch, Mode=TwoWay}"
-              Content="Lokale Git-Identität (git config user.name / user.email) beim Wechsel automatisch synchronisieren" />
+              Content="Git-Identität beim Umschalten automatisch setzen (global; bei Repository-Wechsel zusätzlich lokal)" />
 
     <CheckBox IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}"
               Content="Beim Schließen des Fensters in den System-Tray minimieren" />

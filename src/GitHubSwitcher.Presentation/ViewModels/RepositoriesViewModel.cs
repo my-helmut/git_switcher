@@ -245,9 +245,9 @@ public sealed partial class RepositoriesViewModel : ViewModelBase
         try
         {
             var result = await _assignmentService.SwitchToRepositoryAccountAsync(item.Resolved);
-            StatusMessage = result.IsSuccess
-                ? result.Message ?? $"Account auf '{item.AssignedAccountUsername}' gewechselt."
-                : $"{result.Message} {result.ErrorDetail}".Trim();
+            StatusMessage = OperationResultFormatter.Format(
+                result,
+                $"Account auf '{item.AssignedAccountUsername}' gewechselt.");
         }
         finally
         {
@@ -268,10 +268,11 @@ public sealed partial class RepositoriesViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            var result = await _assignmentService.SyncGitIdentityAsync(item.Path, item.AssignedAccountUsername);
-            StatusMessage = result.IsSuccess
-                ? result.Message ?? "Git-Identität aktualisiert."
-                : $"{result.Message} {result.ErrorDetail}".Trim();
+            var result = await _assignmentService.SyncGitIdentityAsync(
+                item.Path,
+                item.AssignedAccountUsername,
+                item.Resolved.AssignedHost);
+            StatusMessage = OperationResultFormatter.Format(result, "Git-Identität aktualisiert.");
         }
         finally
         {

@@ -72,6 +72,44 @@ public sealed class SystemProcessRunner : IProcessRunner
         }
     }
 
+    public async Task<int> RunInheritedAsync(
+        ProcessRunRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var startInfo = CreateStartInfo(request, redirectStandardInput: false, inheritStandardStreams: true);
+
+        using var process = new System.Diagnostics.Process { StartInfo = startInfo };
+
+        try
+        {
+            if (!process.Start())
+            {
+                _logger.LogWarning("Executable '{FileName}' could not be started.", request.FileName);
+                return 127;
+            }
+        }
+        catch (Win32Exception ex)
+        {
+            _logger.LogWarning(ex, "Executable '{FileName}' could not be started.", request.FileName);
+            return 127;
+        }
+
+        using var cancelRegistration = cancellationToken.Register(() => TryKillProcess(process));
+
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            return process.ExitCode;
+        }
+        catch (OperationCanceledException)
+        {
+            TryKillProcess(process);
+            throw;
+        }
+    }
+
     public Task<IInteractiveProcess> StartInteractiveAsync(
         ProcessRunRequest request,
         CancellationToken cancellationToken = default)
@@ -100,16 +138,19 @@ public sealed class SystemProcessRunner : IProcessRunner
         return Task.FromResult(interactive);
     }
 
-    private static ProcessStartInfo CreateStartInfo(ProcessRunRequest request, bool redirectStandardInput)
+    private static ProcessStartInfo CreateStartInfo(
+        ProcessRunRequest request,
+        bool redirectStandardInput,
+        bool inheritStandardStreams = false)
     {
         var startInfo = new ProcessStartInfo
         {
             FileName = request.FileName,
             UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            RedirectStandardInput = redirectStandardInput,
+            CreateNoWindow = !inheritStandardStreams,
+            RedirectStandardOutput = !inheritStandardStreams,
+            RedirectStandardError = !inheritStandardStreams,
+            RedirectStandardInput = redirectStandardInput && !inheritStandardStreams,
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };

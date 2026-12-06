@@ -123,7 +123,11 @@ public sealed class RepositoryAssignmentServiceTests
             new GitHubAccount("company", "github.com", false, "https", true, ["repo"])
         ]);
 
-        var accountService = new AccountManagementService(gh, settingsStore, NullLogger<AccountManagementService>.Instance);
+        var accountService = new AccountManagementService(
+            gh,
+            settingsStore,
+            Substitute.For<IGitAdapter>(),
+            NullLogger<AccountManagementService>.Instance);
         await accountService.RefreshAsync();
 
         var assignmentService = new RepositoryAssignmentService(
@@ -170,10 +174,16 @@ public sealed class RepositoryAssignmentServiceTests
         gh.GetAccountsAsync(Arg.Any<CancellationToken>()).Returns([new GitHubAccount("company", "github.com", true, "https", true, ["repo"])]);
 
         var git = Substitute.For<IGitAdapter>();
+        git.SetGlobalIdentityAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(GitHubOperationResult.Ok("Global updated"));
         git.SetLocalIdentityAsync(@"C:\src\work\repo", "Alice Work", "alice@work.example", Arg.Any<CancellationToken>())
             .Returns(GitHubOperationResult.Ok("Git updated"));
 
-        var accountService = new AccountManagementService(gh, settingsStore, NullLogger<AccountManagementService>.Instance);
+        var accountService = new AccountManagementService(
+            gh,
+            settingsStore,
+            git,
+            NullLogger<AccountManagementService>.Instance);
         var assignmentService = new RepositoryAssignmentService(settingsStore, new RuleEngineService(settingsStore), accountService, git);
 
         var repo = new LocalRepository("repo", @"C:\src\work\repo", "https://github.com/org/repo", "main", null, null, true);
@@ -182,6 +192,8 @@ public sealed class RepositoryAssignmentServiceTests
         var result = await assignmentService.SwitchToRepositoryAccountAsync(resolved);
 
         Assert.True(result.IsSuccess);
+        Assert.True(result.IdentityUpdated);
+        await git.Received(1).SetGlobalIdentityAsync("Alice Work", "alice@work.example", Arg.Any<CancellationToken>());
         await git.Received(1).SetLocalIdentityAsync(@"C:\src\work\repo", "Alice Work", "alice@work.example", Arg.Any<CancellationToken>());
     }
 }

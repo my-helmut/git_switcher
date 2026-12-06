@@ -31,7 +31,11 @@ public sealed class MainWindowAndSettingsViewModelTests
         sshAdapter.GetKeysAsync(Arg.Any<CancellationToken>()).Returns([]);
         sshAdapter.GetHostConfigsAsync(Arg.Any<CancellationToken>()).Returns([]);
 
-        var accountService = new AccountManagementService(ghAdapter, settingsStore, NullLogger<AccountManagementService>.Instance);
+        var accountService = new AccountManagementService(
+            ghAdapter,
+            settingsStore,
+            gitAdapter,
+            NullLogger<AccountManagementService>.Instance);
         var ruleEngine = new RuleEngineService(settingsStore);
         var discoveryService = new RepositoryDiscoveryService(gitAdapter, NullLogger<RepositoryDiscoveryService>.Instance);
         var assignmentService = new RepositoryAssignmentService(settingsStore, ruleEngine, accountService, gitAdapter);
@@ -140,7 +144,11 @@ public sealed class AccountsViewModelTests
         var store = Substitute.For<ISettingsStore>();
         store.LoadAsync(Arg.Any<CancellationToken>()).Returns(new AppSettings());
 
-        var service = new AccountManagementService(gh, store, NullLogger<AccountManagementService>.Instance);
+        var service = new AccountManagementService(
+            gh,
+            store,
+            Substitute.For<IGitAdapter>(),
+            NullLogger<AccountManagementService>.Instance);
         var vm = new AccountsViewModel(
             service,
             Substitute.For<IBrowserLauncher>(),
@@ -171,7 +179,11 @@ public sealed class AccountsViewModelTests
         dialogs.ConfirmAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
             .Returns(false);
 
-        var service = new AccountManagementService(gh, store, NullLogger<AccountManagementService>.Instance);
+        var service = new AccountManagementService(
+            gh,
+            store,
+            Substitute.For<IGitAdapter>(),
+            NullLogger<AccountManagementService>.Instance);
         var vm = new AccountsViewModel(service, Substitute.For<IBrowserLauncher>(), Substitute.For<IClipboardService>(), dialogs);
 
         await vm.RefreshAsync();
@@ -181,11 +193,66 @@ public sealed class AccountsViewModelTests
     }
 
     [Fact]
+    public async Task SwitchCommand_OnActiveAccount_RefreshesGitIdentity()
+    {
+        var gh = Substitute.For<IGitHubCliAdapter>();
+        gh.CheckAvailabilityAsync(Arg.Any<CancellationToken>())
+            .Returns(new GitHubCliAvailability(true, "2.67.0", true));
+        gh.GetAccountsAsync(Arg.Any<CancellationToken>())
+            .Returns([new GitHubAccount("alice", "github.com", true, "https", true, ["repo"])]);
+        gh.SwitchAccountAsync("alice", "github.com", Arg.Any<CancellationToken>())
+            .Returns(GitHubOperationResult.Ok("Switched"));
+
+        var store = Substitute.For<ISettingsStore>();
+        store.LoadAsync(Arg.Any<CancellationToken>()).Returns(new AppSettings
+        {
+            AccountProfiles =
+            [
+                new AccountProfileSettings
+                {
+                    Username = "alice",
+                    GitUserName = "Alice",
+                    GitUserEmail = "alice@example.com"
+                }
+            ]
+        });
+
+        var git = Substitute.For<IGitAdapter>();
+        git.SetGlobalIdentityAsync("Alice", "alice@example.com", Arg.Any<CancellationToken>())
+            .Returns(GitHubOperationResult.Ok("Identity updated"));
+
+        var service = new AccountManagementService(
+            gh,
+            store,
+            git,
+            NullLogger<AccountManagementService>.Instance);
+        var vm = new AccountsViewModel(
+            service,
+            Substitute.For<IBrowserLauncher>(),
+            Substitute.For<IClipboardService>(),
+            Substitute.For<IDialogService>());
+
+        await vm.RefreshAsync();
+
+        var active = Assert.Single(vm.Accounts);
+        Assert.Equal("Identität aktualisieren", active.SwitchButtonText);
+
+        await active.SwitchCommand.ExecuteAsync(null);
+
+        await git.Received(1).SetGlobalIdentityAsync(
+            "Alice", "alice@example.com", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task OAuthLoginDialogViewModel_CopyCodeAndOpenBrowser_CallsClipboardAndBrowser()
     {
         var gh = Substitute.For<IGitHubCliAdapter>();
         var store = Substitute.For<ISettingsStore>();
-        var service = new AccountManagementService(gh, store, NullLogger<AccountManagementService>.Instance);
+        var service = new AccountManagementService(
+            gh,
+            store,
+            Substitute.For<IGitAdapter>(),
+            NullLogger<AccountManagementService>.Instance);
         var browser = Substitute.For<IBrowserLauncher>();
         browser.OpenUrlAsync("https://github.com/login/device", null, Arg.Any<CancellationToken>()).Returns(true);
         var clipboard = Substitute.For<IClipboardService>();
@@ -221,6 +288,7 @@ public sealed class RulesAndSshViewModelTests
         var accountService = new AccountManagementService(
             Substitute.For<IGitHubCliAdapter>(),
             store,
+            Substitute.For<IGitAdapter>(),
             NullLogger<AccountManagementService>.Instance);
 
         var vm = new RulesViewModel(ruleEngine, accountService);

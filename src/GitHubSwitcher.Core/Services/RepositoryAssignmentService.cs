@@ -47,12 +47,14 @@ public sealed class RepositoryAssignmentService
             var normalizedRepoPath = RuleEngineService.NormalizePath(repo.Path);
 
             string? assignedAccount = null;
+            var assignedHost = "github.com";
             var source = AssignmentSource.None;
             string? matchedRuleName = null;
 
             if (explicitByPath.TryGetValue(normalizedRepoPath, out var explicitAssignment))
             {
                 assignedAccount = explicitAssignment.AccountUsername;
+                assignedHost = explicitAssignment.Host;
                 source = AssignmentSource.Explicit;
             }
             else
@@ -61,6 +63,7 @@ public sealed class RepositoryAssignmentService
                 if (matchedRule is not null)
                 {
                     assignedAccount = matchedRule.AccountUsername;
+                    assignedHost = matchedRule.Host;
                     source = AssignmentSource.Rule;
                     matchedRuleName = matchedRule.Name;
                 }
@@ -92,7 +95,8 @@ public sealed class RepositoryAssignmentService
                 Source: source,
                 MatchedRuleName: matchedRuleName,
                 IsAccountMismatch: isAccountMismatch,
-                IsGitIdentityMismatch: isGitIdentityMismatch));
+                IsGitIdentityMismatch: isGitIdentityMismatch,
+                AssignedHost: string.IsNullOrWhiteSpace(assignedHost) ? "github.com" : assignedHost));
         }
 
         return resolved;
@@ -139,34 +143,54 @@ public sealed class RepositoryAssignmentService
         }
 
         var settings = await _settingsStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+        var shouldSyncGitIdentity = syncGitIdentityOverride ?? settings.SyncGitIdentityOnSwitch;
+
         var switchResult = await _accountService.SwitchAccountAsync(
             resolved.AssignedAccountUsername,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+            resolved.AssignedHost,
+            shouldSyncGitIdentity,
+            cancellationToken).ConfigureAwait(false);
 
-        if (!switchResult.IsSuccess)
+        if (!switchResult.IsSuccess || !shouldSyncGitIdentity)
         {
             return switchResult;
         }
 
-        var shouldSyncGitIdentity = syncGitIdentityOverride ?? settings.SyncGitIdentityOnSwitch;
-        if (!shouldSyncGitIdentity)
-        {
-            return switchResult;
-        }
-
-        var identityResult = await SyncGitIdentityAsync(
-            resolved.Repository.Path,
+        var profile = await _accountService.GetAccountProfileAsync(
             resolved.AssignedAccountUsername,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+            resolved.AssignedHost,
+            cancellationToken).ConfigureAwait(false);
+
+        var gitUserName = Normalize(profile?.GitUserName);
+        var gitUserEmail = Normalize(profile?.GitUserEmail);
+
+        if (gitUserName is null && gitUserEmail is null)
+        {
+            // AccountManagementService already added a warning for the missing profile.
+            return switchResult;
+        }
+
+        var identityResult = await _gitAdapter.SetLocalIdentityAsync(
+            resolved.Repository.Path,
+            gitUserName,
+            gitUserEmail,
+            cancellationToken).ConfigureAwait(false);
 
         if (!identityResult.IsSuccess)
         {
-            return GitHubOperationResult.Ok(
-                $"{switchResult.Message} (Hinweis Git-Identität: {identityResult.Message})");
+            return switchResult.WithWarning(
+                $"Lokale Git-Identität nicht gesetzt: {identityResult.Message}");
         }
 
-        return GitHubOperationResult.Ok($"{switchResult.Message} {identityResult.Message}".Trim());
+        return switchResult with
+        {
+            Message = $"{switchResult.Message} {identityResult.Message}".Trim(),
+            IdentityUpdated = true
+        };
     }
+
+    private static string? Normalize(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public async Task<GitHubOperationResult> SyncGitIdentityAsync(
         string repositoryPath,

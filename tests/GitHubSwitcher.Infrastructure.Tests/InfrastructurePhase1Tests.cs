@@ -90,6 +90,29 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task LoadAsync_MigratesLegacySchemaInMemoryWithoutRewritingFile()
+    {
+        var filePath = Path.Combine(_tempDir, "settings.json");
+        await File.WriteAllTextAsync(filePath, """
+            {
+              "schemaVersion": 1,
+              "syncGitIdentityOnSwitch": false
+            }
+            """);
+
+        var store = new JsonSettingsStore(NullLogger<JsonSettingsStore>.Instance, filePath);
+
+        var loaded = await store.LoadAsync();
+
+        Assert.Equal(2, loaded.SchemaVersion);
+        Assert.True(loaded.SyncGitIdentityOnSwitch);
+
+        var raw = await File.ReadAllTextAsync(filePath);
+        Assert.Contains("\"schemaVersion\": 1", raw, StringComparison.Ordinal);
+        Assert.Contains("false", raw, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task LoadAsync_WhenJsonIsCorrupt_ReturnsDefaultsAndBacksUpFile()
     {
         var filePath = Path.Combine(_tempDir, "settings.json");

@@ -31,4 +31,10 @@ public interface IProcessRunner
 {
     Task<ProcessRunResult> RunAsync(ProcessRunRequest request, CancellationToken cancellationToken = default);
     Task<IInteractiveProcess> StartInteractiveAsync(ProcessRunRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Runs a process with inherited standard streams so interactive tools can talk to the
+    /// terminal directly. Returns the process exit code (127 when the executable is missing).
+    /// </summary>
+    Task<int> RunInheritedAsync(ProcessRunRequest request, CancellationToken cancellationToken = default);
 }
