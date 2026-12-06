@@ -42,6 +42,14 @@ public sealed class JsonSettingsStoreTests : IDisposable
             AutoSwitchOnRepositorySelect = true,
             SyncGitIdentityOnSwitch = true,
             MinimizeToTrayOnClose = false,
+            WindowPlacement = new WindowPlacementSettings
+            {
+                X = 120,
+                Y = 80,
+                Width = 1280,
+                Height = 720,
+                IsMaximized = true
+            },
             RepositoryScanMaxDepth = 6,
             RepositoryScanRoots = [@"C:\Projects", "~/src"],
             AccountProfiles =
@@ -81,6 +89,12 @@ public sealed class JsonSettingsStoreTests : IDisposable
         Assert.True(loaded.AutoSwitchOnRepositorySelect);
         Assert.True(loaded.SyncGitIdentityOnSwitch);
         Assert.False(loaded.MinimizeToTrayOnClose);
+        var placement = Assert.IsType<WindowPlacementSettings>(loaded.WindowPlacement);
+        Assert.Equal(120, placement.X);
+        Assert.Equal(80, placement.Y);
+        Assert.Equal(1280, placement.Width);
+        Assert.Equal(720, placement.Height);
+        Assert.True(placement.IsMaximized);
         Assert.Equal(6, loaded.RepositoryScanMaxDepth);
         Assert.Equal(2, loaded.RepositoryScanRoots.Count);
         Assert.Single(loaded.AccountProfiles);

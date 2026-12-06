@@ -130,6 +130,37 @@ public sealed class MainWindowAndSettingsViewModelTests
         Assert.Equal("Light", notifiedTheme);
         Assert.False(mainVm.MinimizeToTrayOnClose);
     }
+
+    [Fact]
+    public async Task SettingsSaveCommand_PreservesSavedWindowPlacement()
+    {
+        var settingsStore = Substitute.For<ISettingsStore>();
+        settingsStore.LoadAsync(Arg.Any<CancellationToken>()).Returns(new AppSettings
+        {
+            WindowPlacement = new WindowPlacementSettings
+            {
+                X = 200,
+                Y = 100,
+                Width = 1200,
+                Height = 800
+            }
+        });
+
+        var (_, settingsVm, _) = CreateSut(settingsStore);
+
+        await settingsVm.LoadAsync();
+        settingsVm.SelectedTheme = "Light";
+        await settingsVm.SaveCommand.ExecuteAsync(null);
+
+        await settingsStore.Received(1).SaveAsync(
+            Arg.Is<AppSettings>(s =>
+                s.WindowPlacement != null &&
+                s.WindowPlacement.X == 200 &&
+                s.WindowPlacement.Y == 100 &&
+                s.WindowPlacement.Width == 1200 &&
+                s.WindowPlacement.Height == 800),
+            Arg.Any<CancellationToken>());
+    }
 }
 
 public sealed class AccountsViewModelTests

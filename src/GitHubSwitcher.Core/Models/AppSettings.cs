@@ -9,6 +9,7 @@ public sealed record AppSettings
     public bool AutoSwitchOnRepositorySelect { get; init; }
     public bool SyncGitIdentityOnSwitch { get; init; } = true;
     public bool MinimizeToTrayOnClose { get; init; } = true;
+    public WindowPlacementSettings? WindowPlacement { get; init; }
     public int RepositoryScanMaxDepth { get; init; } = 4;
     public List<string> RepositoryScanRoots { get; init; } = [];
     public List<AccountProfileSettings> AccountProfiles { get; init; } = [];
@@ -30,6 +31,19 @@ public sealed record AccountProfileSettings
     public string? SshHostAlias { get; init; }
     public string? BrowserExecutable { get; init; }
     public string? BrowserArgumentsTemplate { get; init; }
+}
+
+/// <summary>
+/// Last known size and position of the desktop main window. Coordinates are in screen pixels,
+/// width and height are in device-independent units.
+/// </summary>
+public sealed record WindowPlacementSettings
+{
+    public int X { get; init; }
+    public int Y { get; init; }
+    public double Width { get; init; }
+    public double Height { get; init; }
+    public bool IsMaximized { get; init; }
 }
 
 public sealed record RepositoryAssignment

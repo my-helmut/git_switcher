@@ -226,6 +226,8 @@ The gh configuration itself is usually located at `~/.config/gh/hosts.yml` (on W
 
 When a file with `schemaVersion: 1` is loaded, `syncGitIdentityOnSwitch` is migrated to `true` once (schema 2). The migration happens in memory and is only persisted the next time the desktop app saves settings – the CLI still never writes to `settings.json`.
 
+When the main window is closed, the desktop app additionally stores its size and position (`windowPlacement`) and restores them on the next start. If the saved window lies outside all screens, it is centered on the primary screen.
+
 ## Architecture
 
 The solution follows a strict layered separation so domain logic and presentation remain independent of the GUI framework:

@@ -23,6 +23,7 @@ public sealed class CoreModelsTests
         Assert.Equal(2, settings.SchemaVersion);
         Assert.Equal("System", settings.Theme);
         Assert.True(settings.MinimizeToTrayOnClose);
+        Assert.Null(settings.WindowPlacement);
         Assert.False(settings.AutoSwitchOnRepositorySelect);
         Assert.True(settings.SyncGitIdentityOnSwitch);
         Assert.Equal(4, settings.RepositoryScanMaxDepth);

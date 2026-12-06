@@ -24,7 +24,10 @@ public partial class App : Application
     private ServiceProvider? _serviceProvider;
     private TrayIcon? _trayIcon;
     private MainWindow? _mainWindow;
+    private WindowPlacementService? _windowPlacementService;
     private bool _isExplicitExit;
+    private bool _isShutdownInProgress;
+    private bool _allowWindowClose;
 
     public override void Initialize()
     {
@@ -43,6 +46,8 @@ public partial class App : Application
 
             var mainViewModel = _serviceProvider.GetRequiredService<MainWindowViewModel>();
             var accountService = _serviceProvider.GetRequiredService<AccountManagementService>();
+            _windowPlacementService = _serviceProvider.GetRequiredService<WindowPlacementService>();
+
             mainViewModel.ThemeChanged += (_, theme) => Dispatcher.UIThread.Post(() => ApplyTheme(theme));
 
             _mainWindow = new MainWindow
@@ -50,17 +55,25 @@ public partial class App : Application
                 DataContext = mainViewModel
             };
 
-            _mainWindow.Closing += (_, args) =>
+            _windowPlacementService.Restore(_mainWindow, _windowPlacementService.Load());
+
+            _mainWindow.Closing += async (_, args) =>
             {
+                if (_allowWindowClose)
+                {
+                    return;
+                }
+
                 if (!_isExplicitExit && mainViewModel.MinimizeToTrayOnClose)
                 {
                     args.Cancel = true;
                     _mainWindow.Hide();
+                    _ = _windowPlacementService.SaveAsync(_mainWindow);
+                    return;
                 }
-                else
-                {
-                    desktop.Shutdown();
-                }
+
+                args.Cancel = true;
+                await RequestShutdownAsync(desktop);
             };
 
             desktop.MainWindow = _mainWindow;
@@ -92,6 +105,30 @@ public partial class App : Application
 
         services.AddSingleton<IClipboardService, AvaloniaClipboardService>();
         services.AddSingleton<IDialogService, AvaloniaDialogService>();
+        services.AddSingleton<WindowPlacementService>();
+    }
+
+    private async Task RequestShutdownAsync(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        if (_isShutdownInProgress)
+        {
+            return;
+        }
+
+        _isShutdownInProgress = true;
+
+        try
+        {
+            if (_mainWindow is not null && _windowPlacementService is not null)
+            {
+                await _windowPlacementService.SaveAsync(_mainWindow);
+            }
+        }
+        finally
+        {
+            _allowWindowClose = true;
+            desktop.Shutdown();
+        }
     }
 
     private void InitializeTrayIcon(
@@ -114,10 +151,10 @@ public partial class App : Application
         showItem.Click += (_, _) => ShowMainWindow();
 
         var exitItem = new NativeMenuItem("Beenden");
-        exitItem.Click += (_, _) =>
+        exitItem.Click += async (_, _) =>
         {
             _isExplicitExit = true;
-            desktop.Shutdown();
+            await RequestShutdownAsync(desktop);
         };
 
         var menu = new NativeMenu
